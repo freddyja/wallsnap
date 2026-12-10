@@ -1,13 +1,13 @@
-# DIMEN-AR (Dimensional LiDAR) web companion
+# WallSnap
 
-DIMEN-AR is web only. This repository holds the static, no-LiDAR web companion in `/web-companion`: plain HTML, CSS and JS with no build step and no secrets.
+WallSnap is a web-only, English-only app for measuring rooms. This repository holds its static web app: plain HTML, CSS and JS with no build step and no secrets.
 
 ## Hosting
 
-- Hosting target: **https://computingmadeeasy.org/dimen-ar/**
+- Hosting target: **https://computingmadeeasy.org/wallsnap/**
 - **No GitHub Pages.** Do not enable Pages for this repository.
 - Nothing here is deployed automatically. Publishing to computingmadeeasy.org is a separate, approved step.
 
 ## Layout
 
-- `/web-companion`: the static web companion, from App Designer's `dimen-ar-web-companion-v001.zip`
+- `/web`: the WallSnap static web app, from App Designer's `wallsnap-web-v001.zip` (pending)
