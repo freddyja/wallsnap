@@ -10,4 +10,4 @@ WallSnap is a web-only, English-only app for measuring rooms. This repository ho
 
 ## Layout
 
-- `/web`: the WallSnap static web app, from App Designer's `wallsnap-web-v001.zip` (pending)
+- `/web`: the WallSnap static web app, v0.2.0, from App Designer's `wallsnap-web-v002.zip`

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>WallSnap — Measure any room in a snap</title>
+  <meta name="description" content="WallSnap estimates a room's length, width and ceiling height from wall photos and draws a simple floor plan. Runs in your browser; nothing is uploaded.">
+  <meta name="theme-color" content="#0B1220">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="WallSnap">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preload" href="fonts/space-grotesk-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="blueprint-bg" aria-hidden="true"></div>
+  <div class="update-pill" id="update-pill" hidden role="status">Updating WallSnap…</div>
+
+  <!-- SVG symbol defs -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-install" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7 9l5 5 5-5"/><path d="M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/></symbol>
+      <symbol id="i-update" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></symbol>
+      <symbol id="i-share-ios" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></symbol>
+      <symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
+      <symbol id="i-ruler" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 8v3M10 8v2M13 8v3M16 8v2M19 8v3"/></symbol>
+      <symbol id="i-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 20h16"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="app">
+    <header class="topbar">
+      <button class="brand" data-go="home" aria-label="WallSnap home">
+        <img src="icons/icon-192.png" alt="" width="40" height="40">
+        <span class="wordmark">Wall<span>Snap</span></span>
+      </button>
+      <nav class="topnav" aria-label="Main">
+        <button class="iconbtn" data-go="history" aria-label="History"><svg aria-hidden="true"><use href="#i-history"/></svg><span>History</span></button>
+        <button class="iconbtn" data-go="about" aria-label="About"><svg aria-hidden="true"><use href="#i-info"/></svg><span>About</span></button>
+        <button class="iconbtn install" id="install-btn" hidden><svg aria-hidden="true"><use href="#i-install"/></svg><span>Install</span></button>
+      </nav>
+    </header>
+
+    <!-- HOME -->
+    <main class="screen active" id="screen-home" aria-labelledby="home-title">
+      <section class="hero">
+        <div>
+          <span class="eyebrow">Room measuring · No LiDAR needed</span>
+          <h1 id="home-title">Wall<em>Snap</em></h1>
+          <p class="tagline">Measure any room in a snap</p>
+        </div>
+        <div class="hero-deco" id="hero-plan" aria-hidden="true"></div>
+      </section>
+
+      <section class="modes" aria-label="Measuring modes">
+        <button class="mode-card" data-go="photo" data-testid="mode-photo">
+          <span class="mode-icon" aria-hidden="true"><svg><use href="#i-photo"/></svg></span>
+          <h3>Photo Estimate</h3>
+          <p>Snap each wall, mark a door or paper of known size, then tap the wall edges. Get length, width and height.</p>
+          <span class="mode-meta"><span class="chip">Any phone or computer</span><span class="chip amber">Estimate</span></span>
+          <span class="mode-go">Start <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </button>
+        <button class="mode-card" data-go="measure" data-testid="mode-measure">
+          <span class="mode-icon" aria-hidden="true"><svg><use href="#i-ruler"/></svg></span>
+          <h3>Measure Assist</h3>
+          <p>Live camera view. Set the scale with a reference object, then tap two points to measure anything in view.</p>
+          <span class="mode-meta"><span class="chip">Live camera</span><span class="chip amber">Estimate</span></span>
+          <span class="mode-go">Start <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </button>
+        <button class="mode-card" data-go="ar" data-testid="mode-ar" id="mode-ar" hidden>
+          <span class="mode-icon" aria-hidden="true"><svg><use href="#i-ar"/></svg></span>
+          <h3>AR Tape</h3>
+          <p>Walk the room in AR. Tap each floor corner and one ceiling point to get the room size.</p>
+          <span class="mode-meta"><span class="chip">Android Chrome</span></span>
+          <span class="mode-go">Start <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </button>
+      </section>
+
+      <div class="honesty" role="note">
+        <svg aria-hidden="true"><use href="#i-info"/></svg>
+        <div><strong>Estimates, not survey measurements.</strong> WallSnap has no depth sensor. It scales from an object of known size in your photo, so results can be off by several percent, more if the photo is taken at an angle. Use a tape measure for exact work.</div>
+      </div>
+
+      <section class="home-history" id="home-history" hidden>
+        <h2>Recent rooms</h2>
+        <ul class="history" id="home-history-list"></ul>
+      </section>
+
+      <footer class="site">
+        <span>WallSnap v<span data-version>0.2.0</span> · Your photos and rooms stay on this device.</span>
+        <span>Estimates only.</span>
+      </footer>
+    </main>
+
+    <!-- PHOTO ESTIMATE -->
+    <section class="screen" id="screen-photo" aria-labelledby="photo-title">
+      <div class="screen-head">
+        <button class="iconbtn back" data-go="home" aria-label="Back to home"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+        <div><h2 id="photo-title" style="margin:0">Photo Estimate</h2><p class="sub" id="photo-wall-label">Wall 1 of up to 4</p></div>
+      </div>
+      <ol class="steps" id="photo-steps" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
+
+      <div class="layout-2">
+        <div class="stage" id="photo-stage">
+          <canvas id="photo-canvas" aria-label="Wall photo. Tap to mark points."></canvas>
+          <div class="empty" id="photo-empty">
+            <div><svg aria-hidden="true"><use href="#i-camera"/></svg><p>Take or upload a photo of one whole wall, straight on.</p></div>
+          </div>
+          <div class="hint" id="photo-hint" hidden></div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <p class="step-label" id="photo-step-label">Step 1 · Add a wall photo</p>
+            <div class="btn-row">
+              <button class="btn primary" id="photo-camera-btn"><svg aria-hidden="true"><use href="#i-camera"/></svg>Take photo</button>
+              <button class="btn" id="photo-upload-btn"><svg aria-hidden="true"><use href="#i-upload"/></svg>Upload</button>
+            </div>
+            <input type="file" id="photo-capture" accept="image/*" capture="environment" class="sr-only" tabindex="-1">
+            <input type="file" id="photo-file" accept="image/*" class="sr-only" tabindex="-1">
+
+            <div style="margin-top:16px">
+              <label class="field" for="photo-ref">Reference object of known size</label>
+              <select id="photo-ref"></select>
+            </div>
+            <div class="grid-2" id="photo-custom-wrap" hidden style="margin-top:8px">
+              <div><label class="field" for="photo-custom">Custom size</label><input type="number" id="photo-custom" min="0.1" step="0.01" inputmode="decimal" placeholder="e.g. 36"></div>
+              <div><label class="field" for="photo-custom-unit">Unit</label><select id="photo-custom-unit"><option value="in">inches</option><option value="ft">feet</option><option value="cm">cm</option></select></div>
+            </div>
+
+            <div class="legend">
+              <span><i class="dot ref"></i>Reference (2 points)</span>
+              <span><i class="dot wall"></i>Wall width (2 points)</span>
+              <span><i class="dot height"></i>Floor to ceiling (2 points)</span>
+            </div>
+            <div class="btn-row">
+              <button class="btn ghost" id="photo-undo"><svg aria-hidden="true"><use href="#i-undo"/></svg>Undo point</button>
+              <button class="btn ghost" id="photo-reset">Clear points</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>This wall</h3>
+            <div class="stats" style="grid-template-columns:1fr 1fr; margin-top:12px">
+              <div class="stat"><div class="k">Wall length</div><div class="v" id="photo-wall-len">—</div></div>
+              <div class="stat"><div class="k">Wall height</div><div class="v" id="photo-wall-hgt">—</div></div>
+            </div>
+            <div class="btn-row desktop-actions" style="margin-top:16px">
+              <button class="btn primary" id="photo-add-wall" disabled><svg aria-hidden="true"><use href="#i-check"/></svg>Save wall</button>
+              <button class="btn" id="photo-finish" disabled>See results</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Saved walls</h3>
+            <ul class="wall-list" id="photo-walls"><li class="sub" style="display:block">No walls saved yet. Two opposite pairs (4 walls) give the best estimate.</li></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEASURE ASSIST -->
+    <section class="screen" id="screen-measure" aria-labelledby="measure-title">
+      <div class="screen-head">
+        <button class="iconbtn back" data-go="home" aria-label="Back to home"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+        <div><h2 id="measure-title" style="margin:0">Measure Assist</h2><p class="sub">Set the scale with a reference, then tap two points.</p></div>
+      </div>
+      <div class="layout-2">
+        <div class="stage" id="measure-stage">
+          <video id="measure-video" playsinline muted autoplay></video>
+          <canvas id="measure-canvas" aria-label="Camera view. Tap to mark points."></canvas>
+          <div class="empty" id="measure-empty"><div><svg aria-hidden="true"><use href="#i-camera"/></svg><p id="measure-empty-text">Start the camera to measure live.</p></div></div>
+          <div class="hint" id="measure-hint" hidden></div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="btn-row">
+              <button class="btn primary" id="measure-start-cam"><svg aria-hidden="true"><use href="#i-camera"/></svg>Start camera</button>
+              <button class="btn" id="measure-freeze">Freeze frame</button>
+            </div>
+            <div style="margin-top:16px">
+              <label class="field" for="measure-ref">Reference object of known size</label>
+              <select id="measure-ref"></select>
+            </div>
+            <div class="grid-2" id="measure-custom-wrap" hidden style="margin-top:8px">
+              <div><label class="field" for="measure-custom">Custom size</label><input type="number" id="measure-custom" min="0.1" step="0.01" inputmode="decimal"></div>
+              <div><label class="field" for="measure-custom-unit">Unit</label><select id="measure-custom-unit"><option value="in">inches</option><option value="ft">feet</option><option value="cm">cm</option></select></div>
+            </div>
+            <div class="btn-row" style="margin-top:16px">
+              <button class="btn" id="measure-set-scale">1 · Set scale (tap 2 points)</button>
+              <button class="btn" id="measure-do-measure" disabled>2 · Measure (tap 2 points)</button>
+            </div>
+            <div class="btn-row" style="margin-top:8px">
+              <button class="btn ghost" id="measure-undo"><svg aria-hidden="true"><use href="#i-undo"/></svg>Undo point</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="stat"><div class="k">Last measurement</div><div class="v" id="measure-last">—</div><div class="u" id="measure-scale-info">Scale not set</div></div>
+            <div class="btn-row" style="margin-top:12px">
+              <button class="btn" data-assign="length" disabled>Use as Length</button>
+              <button class="btn" data-assign="width" disabled>Use as Width</button>
+              <button class="btn" data-assign="height" disabled>Use as Height</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Room so far</h3>
+            <ul class="wall-list" id="measure-room"></ul>
+            <div class="btn-row desktop-actions" style="margin-top:12px"><button class="btn primary" id="measure-finish" disabled>See results</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AR TAPE -->
+    <section class="screen" id="screen-ar" aria-labelledby="ar-title">
+      <div class="screen-head">
+        <button class="iconbtn back" data-go="home" aria-label="Back to home"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+        <div><h2 id="ar-title" style="margin:0">AR Tape</h2><p class="sub">Tap floor corners in order around the room, then one ceiling point.</p></div>
+      </div>
+      <div class="layout-2">
+        <div class="panel">
+          <div class="btn-row"><button class="btn primary" id="ar-start"><svg aria-hidden="true"><use href="#i-ar"/></svg>Start AR session</button></div>
+          <p class="ar-only-note" id="ar-status" style="margin-top:12px">AR Tape uses your phone's motion tracking (WebXR). It works in Chrome on most Android phones.</p>
+          <canvas id="ar-gl" class="sr-only"></canvas>
+        </div>
+        <div class="panel">
+          <h3>Points</h3>
+          <ul class="wall-list" id="ar-points"><li class="sub" style="display:block">No points yet.</li></ul>
+          <div class="btn-row" style="margin-top:12px">
+            <button class="btn" id="ar-ceiling" disabled>Next tap = ceiling</button>
+            <button class="btn ghost" id="ar-undo" disabled>Undo point</button>
+          </div>
+          <div class="btn-row desktop-actions" style="margin-top:8px"><button class="btn primary" id="ar-finish" disabled>See results</button></div>
+        </div>
+      </div>
+      <div id="ar-overlay" hidden>
+        <div class="ar-hud">
+          <div class="reticle"></div>
+          <div class="ar-hud-top"><span id="ar-hud-text">Aim the circle at a floor corner, then tap</span></div>
+          <div class="ar-hud-bottom">
+            <button class="btn primary" id="ar-place">Place point</button>
+            <button class="btn" id="ar-hud-ceiling">Ceiling point</button>
+            <button class="btn" id="ar-hud-done">Done</button>
+            <button class="btn ghost" id="ar-exit">Exit</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="screen" id="screen-results" aria-labelledby="results-title">
+      <div class="screen-head">
+        <button class="iconbtn back" data-go="home" aria-label="Back to home"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+        <div><h2 id="results-title" style="margin:0">Results</h2><p class="sub" id="results-method">Estimated room size</p></div>
+      </div>
+      <div class="name-row">
+        <div><label class="field" for="results-name">Room name</label><input type="text" id="results-name" maxlength="60" placeholder="e.g. Living room"></div>
+      </div>
+      <div class="stats" id="results-stats">
+        <div class="stat"><div class="k">Length</div><div class="v" id="res-length">—</div></div>
+        <div class="stat"><div class="k">Width</div><div class="v" id="res-width">—</div></div>
+        <div class="stat"><div class="k">Height</div><div class="v" id="res-height">—</div></div>
+        <div class="stat"><div class="k">Floor area</div><div class="v" id="res-area">—</div><div class="u">square feet</div></div>
+      </div>
+      <div class="results-grid">
+        <div class="plan-wrap" id="results-plan" aria-live="polite"></div>
+        <div>
+          <div class="panel">
+            <h3>Save &amp; share</h3>
+            <div class="btn-row desktop-actions" style="margin-top:12px">
+              <button class="btn primary" id="res-save"><svg aria-hidden="true"><use href="#i-check"/></svg>Save to History</button>
+              <button class="btn" id="res-png"><svg aria-hidden="true"><use href="#i-save"/></svg>Floor plan PNG</button>
+              <button class="btn" id="res-json"><svg aria-hidden="true"><use href="#i-save"/></svg>Room JSON</button>
+              <button class="btn" id="res-share"><svg aria-hidden="true"><use href="#i-share"/></svg>Share</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Details</h3>
+            <ul class="wall-list" id="results-walls" style="margin-top:12px"></ul>
+            <ul class="notes" id="results-notes"></ul>
+            <div class="honesty" role="note" style="margin-top:16px">
+              <svg aria-hidden="true"><use href="#i-info"/></svg>
+              <div>Estimate only. Can be off by several percent, more with angled photos. Not for construction or legal use.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="screen" id="screen-history" aria-labelledby="history-title">
+      <div class="screen-head">
+        <button class="iconbtn back" data-go="home" aria-label="Back to home"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+        <h2 id="history-title" style="margin:0">History</h2>
+      </div>
+      <div class="panel">
+        <ul class="history" id="history-list"></ul>
+        <div class="empty-state" id="history-empty">No saved rooms yet. Measure a room and tap “Save to History”.</div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="screen" id="screen-about" aria-labelledby="about-title">
+      <div class="screen-head">
+        <button class="iconbtn back" data-go="home" aria-label="Back to home"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+        <h2 id="about-title" style="margin:0">About WallSnap</h2>
+      </div>
+      <div class="panel">
+        <p><strong>WallSnap</strong> estimates a room's length, width and ceiling height and draws a simple top-down floor plan. It runs in your web browser, with no depth sensor or LiDAR.</p>
+        <h3>Three ways to measure</h3>
+        <ul class="notes">
+          <li><strong>Photo Estimate:</strong> photograph each wall, mark an object of known size (a standard door is 80 in tall), and tap the wall edges.</li>
+          <li><strong>Measure Assist:</strong> use the live camera, set the scale with a reference object, and tap two points to measure.</li>
+          <li><strong>AR Tape:</strong> on Android Chrome, tap the floor corners and a ceiling point in AR.</li>
+        </ul>
+        <h3 style="margin-top:16px">Accuracy</h3>
+        <p>These are estimates. Photo-based measuring can be off by several percent, and more if the photo is taken at an angle or the reference object is not on the same wall. For exact measurements, use a tape measure.</p>
+        <h3 style="margin-top:16px">Privacy</h3>
+        <p>Photos are processed in your browser and are not uploaded. Saved rooms stay on this device.</p>
+        <div class="app-tools" id="about-tools">
+          <div class="app-tools-row">
+            <div>
+              <h3>App version</h3>
+              <p class="sub" id="update-status" role="status" aria-live="polite">WallSnap v<span data-version>0.2.0</span></p>
+            </div>
+            <div class="btn-row tools-btns">
+              <button class="btn" id="update-btn"><svg aria-hidden="true"><use href="#i-update"/></svg>Check for updates</button>
+              <button class="btn install" id="install-btn-about" hidden><svg aria-hidden="true"><use href="#i-install"/></svg>Install app</button>
+            </div>
+          </div>
+          <p class="sub" style="margin-top:12px">WallSnap also checks for updates by itself when you open it and each time you switch back to it.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Sticky action bar (mobile), filled per screen -->
+  <div class="actionbar" id="actionbar" aria-label="Actions"></div>
+  <!-- Install instructions sheet -->
+  <div class="sheet-backdrop" id="install-sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="install-sheet-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-icon" aria-hidden="true"><svg><use href="#i-share-ios"/></svg></div>
+      <div id="install-sheet-body"></div>
+      <button class="btn primary" data-close-sheet style="width:100%; margin-top:8px">Got it</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
