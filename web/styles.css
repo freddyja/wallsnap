@@ -140,7 +140,7 @@ a { color: var(--cyan); }
 
 /* Forms */
 label.field { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-select, input[type=text], input[type=number] { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: rgba(11,18,32,.7); color: var(--text); padding: 0 14px; font: 500 15px var(--body); transition: border-color var(--t); }
+select, input[type=text], input[type=number], input[type=url] { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: rgba(11,18,32,.7); color: var(--text); padding: 0 14px; font: 500 15px var(--body); transition: border-color var(--t); }
 select:focus, input:focus { border-color: var(--cyan); }
 .grid-2 { display: grid; gap: var(--s2); }
 @media (min-width: 640px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
@@ -287,3 +287,26 @@ svg { width: 20px; height: 20px; flex: none; }
   .topnav .iconbtn { padding: 0 12px; }
   .topnav .iconbtn:not(.install) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
+/* Very narrow phones: with the Share button added, Install also goes icon-only (its label stays
+   available to screen readers) so the header never scrolls sideways. */
+@media (max-width: 420px) {
+  .topnav { gap: 4px; }
+  .topnav .iconbtn { padding: 0 10px; }
+  .topnav .iconbtn.install span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+
+/* v0.2.1 camera: tappable placeholder, live capture view, visible errors */
+.stage .empty-btn { border: 0; background: transparent; font: inherit; cursor: pointer; width: 100%; z-index: 2; }
+.stage .empty-btn .empty-p { display: block; color: var(--text); font-weight: 600; }
+.stage .empty-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: -4px; }
+.stage .empty[hidden] { display: none !important; }
+.cam-live { position: absolute; inset: 0; z-index: 3; background: #000; }
+.cam-live[hidden] { display: none !important; }
+.cam-live video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam-live-bar { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 8px; }
+.cam-live-bar .btn { flex: 1; }
+.cam-error { margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(248,113,113,.5); background: rgba(248,113,113,.10); }
+.cam-error[hidden] { display: none !important; }
+.cam-error-msg { margin: 0 0 8px; color: var(--text); font-size: 14px; }
+.cam-error .btn-row { margin-top: 0; flex-wrap: wrap; }
+.btn.busy { opacity: .8; pointer-events: none; }

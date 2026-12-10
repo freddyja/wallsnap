@@ -1,7 +1,9 @@
 /* WallSnap service worker. Bump VERSION on every deploy (match js/version.js and version.json). */
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const CACHE_PREFIX = 'wallsnap-';
-const CACHE = CACHE_PREFIX + 'v' + VERSION;
+// CACHE_REV: bump when files change without an app version bump, so installed/offline users get the new precache.
+const CACHE_REV = 'r1';
+const CACHE = CACHE_PREFIX + 'v' + VERSION + '-' + CACHE_REV;
 
 const ASSETS = [
   './',
@@ -16,6 +18,8 @@ const ASSETS = [
   './js/updater.js',
   './js/install.js',
   './js/version.js',
+  './js/share.js',
+  './js/camera.js',
   './fonts/inter-var.woff2',
   './fonts/space-grotesk-var.woff2',
   './icons/icon-192.png',
@@ -53,7 +57,7 @@ self.addEventListener('fetch', (event) => {
   if (isCode) {
     event.respondWith((async () => {
       try {
-        const res = await fetch(req);
+        const res = await fetch(req, { cache: 'no-cache' });
         if (res && res.ok) {
           const cache = await caches.open(CACHE);
           cache.put(req.mode === 'navigate' ? './index.html' : req, res.clone());

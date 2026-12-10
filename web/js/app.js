@@ -7,6 +7,8 @@ import { loadHistory, saveRoom, deleteRoom, newId, roomToJson } from './storage.
 import { createUpdater } from './updater.js';
 import { APP_VERSION } from './version.js';
 import { createInstaller } from './install.js';
+import { shareApp, SHARE_URL } from './share.js';
+import { openCamera, stopStream, attachStream, CameraError, cameraMessage } from './camera.js';
 
 const $ = (id) => document.getElementById(id);
 const COLORS = { ref: '#A78BFA', wall: '#22D3EE', height: '#F59E0B' };
@@ -14,7 +16,7 @@ const METHOD_LABEL = { 'photo-estimate': 'Photo Estimate', 'measure-assist': 'Me
 
 const state = {
   screen: 'home',
-  photo: { image: null, points: [], walls: [] },
+  photo: { image: null, points: [], walls: [], stream: null },
   measure: { ref: [], seg: [], mode: 'scale', scale: null, frozen: null, stream: null, room: { lengthIn: null, widthIn: null, heightIn: null }, measurements: [] },
   ar: { session: null, corners: [], ceiling: null, nextIsCeiling: false, lastHit: null, hitSource: null, refSpace: null },
   result: null,
@@ -300,11 +302,71 @@ async function loadImageFile(file) {
   }
 }
 
+
+/* ---------- shared camera UI (v0.2.1) ---------- */
+function showCamError(prefix, msg) {
+  const box = $(prefix + '-cam-error');
+  $(prefix + '-cam-error-msg').textContent = msg;
+  box.hidden = false;
+  toast(msg);
+  try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch {}
+}
+function hideCamError(prefix) { $(prefix + '-cam-error').hidden = true; }
+function setBusy(btn, busy, label) {
+  if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
+  btn.classList.toggle('busy', busy);
+  btn.innerHTML = busy ? label : btn.dataset.label;
+}
+function camErrMsg(err) {
+  return err instanceof CameraError ? err.message : cameraMessage('unknown');
+}
+
+async function startPhotoCamera() {
+  const btn = $('photo-camera-btn');
+  hideCamError('photo');
+  setBusy(btn, true, 'Starting camera…');
+  try {
+    stopStream(state.photo.stream);
+    const stream = await openCamera();
+    state.photo.stream = stream;
+    $('photo-live').hidden = false;
+    await attachStream($('photo-video'), stream);
+  } catch (err) {
+    stopPhotoCamera();
+    showCamError('photo', camErrMsg(err));
+  } finally {
+    setBusy(btn, false);
+  }
+}
+function stopPhotoCamera() {
+  stopStream(state.photo.stream);
+  state.photo.stream = null;
+  $('photo-video').srcObject = null;
+  $('photo-live').hidden = true;
+}
+
 function bindPhoto() {
-  $('photo-camera-btn').addEventListener('click', () => $('photo-capture').click());
+  $('photo-camera-btn').addEventListener('click', startPhotoCamera);
+  $('photo-cam-retry').addEventListener('click', startPhotoCamera);
+  $('photo-live-cancel').addEventListener('click', stopPhotoCamera);
+  $('photo-snap').addEventListener('click', () => {
+    const v = $('photo-video');
+    if (!v.videoWidth) { showCamError('photo', cameraMessage('timeout')); return; }
+    const MAX = 2400;
+    const s = Math.min(1, MAX / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    stopPhotoCamera();
+    state.photo.image = c;
+    state.photo.points = [];
+    renderPhoto();
+    toast('Photo captured.');
+  });
   $('photo-upload-btn').addEventListener('click', () => $('photo-file').click());
   for (const id of ['photo-capture', 'photo-file']) {
     $(id).addEventListener('change', async (e) => {
+      hideCamError('photo');
       const file = e.target.files && e.target.files[0];
       e.target.value = '';
       if (!file) return;
@@ -350,21 +412,27 @@ function bindPhoto() {
 
 /* ---------- Measure Assist ---------- */
 async function startCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    $('measure-empty-text').textContent = 'This browser cannot open the camera. Try Chrome on your phone.';
-    return;
-  }
+  const btn = $('measure-start-cam');
+  if (state.measure.stream) return;
+  hideCamError('measure');
+  setBusy(btn, true, 'Starting camera…');
+  $('measure-empty-text').textContent = 'Starting camera…';
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    const stream = await openCamera();
     state.measure.stream = stream;
+    state.measure.frozen = null;
     const v = $('measure-video');
-    v.srcObject = stream;
-    await v.play().catch(() => {});
+    v.style.visibility = '';
+    await attachStream(v, stream);
     $('measure-empty').hidden = true;
-    $('measure-start-cam').textContent = 'Camera on';
-    $('measure-start-cam').disabled = true;
+    setBusy(btn, false);
+    btn.textContent = 'Camera on';
+    btn.disabled = true;
+    renderMeasure();
   } catch (err) {
-    $('measure-empty-text').textContent = 'Camera not available (' + (err && err.name ? err.name : 'error') + '). Allow camera access and try again.';
+    setBusy(btn, false);
+    $('measure-empty-text').textContent = 'Camera not started. Tap here to try again.';
+    showCamError('measure', camErrMsg(err));
   }
 }
 
@@ -373,7 +441,7 @@ function stopCamera() {
     state.measure.stream.getTracks().forEach((t) => t.stop());
     state.measure.stream = null;
     $('measure-video').srcObject = null;
-    $('measure-start-cam').textContent = 'Start camera';
+    $('measure-start-cam').innerHTML = $('measure-start-cam').dataset.label || 'Start camera';
     $('measure-start-cam').disabled = false;
     $('measure-empty').hidden = false;
   }
@@ -433,6 +501,24 @@ function renderMeasure() {
 
 function bindMeasure() {
   $('measure-start-cam').addEventListener('click', startCamera);
+  $('measure-empty').addEventListener('click', startCamera);
+  $('measure-cam-retry').addEventListener('click', startCamera);
+  $('measure-file').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const img = await loadImageFile(file);
+      stopCamera();
+      state.measure.frozen = img;
+      $('measure-video').style.visibility = 'hidden';
+      $('measure-empty').hidden = true;
+      $('measure-freeze').textContent = 'Live view';
+      hideCamError('measure');
+      renderMeasure();
+      toast('Photo loaded. Set the scale, then measure.');
+    } catch { toast('Could not open that photo.'); }
+  });
   $('measure-freeze').addEventListener('click', () => {
     const v = $('measure-video');
     const m = state.measure;
@@ -516,7 +602,13 @@ async function detectAr() {
 
 async function startAr() {
   const ar = state.ar;
+  if (ar.session) return;
+  const btn = $('ar-start');
+  $('ar-error').hidden = true;
+  $('ar-status').textContent = 'Starting AR… allow camera access if asked.';
+  setBusy(btn, true, 'Starting AR…');
   try {
+    if (!navigator.xr || !navigator.xr.requestSession) throw Object.assign(new Error('no xr'), { name: 'NotSupportedError' });
     const overlay = $('ar-overlay');
     overlay.hidden = false;
     const session = await navigator.xr.requestSession('immersive-ar', {
@@ -527,7 +619,7 @@ async function startAr() {
     ar.session = session;
     const canvas = $('ar-gl');
     const gl = canvas.getContext('webgl', { xrCompatible: true, alpha: true });
-    await gl.makeXRCompatible();
+    if (gl && typeof gl.makeXRCompatible === 'function') await gl.makeXRCompatible();
     session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl) });
     try { ar.refSpace = await session.requestReferenceSpace('local-floor'); }
     catch { ar.refSpace = await session.requestReferenceSpace('local'); }
@@ -552,9 +644,21 @@ async function startAr() {
     };
     session.requestAnimationFrame(onFrame);
     $('ar-status').textContent = 'AR session running.';
+    setBusy(btn, false);
   } catch (err) {
+    setBusy(btn, false);
     $('ar-overlay').hidden = true;
-    $('ar-status').textContent = 'Could not start AR (' + (err && err.name ? err.name : 'error') + '). Try Photo Estimate instead.';
+    if (ar.session) { try { ar.session.end(); } catch {} ar.session = null; }
+    const n = err && err.name;
+    const msg = n === 'NotAllowedError' || n === 'SecurityError'
+      ? 'Camera or motion access is blocked. Allow Camera for this site in Chrome settings, then tap Retry AR.'
+      : n === 'NotSupportedError'
+        ? 'AR is not available on this phone or browser. Use Measure Assist or Photo Estimate instead.'
+        : 'AR could not start (' + (n || 'error') + '). Tap Retry AR, or use another mode.';
+    $('ar-status').textContent = 'AR did not start.';
+    $('ar-error-msg').textContent = msg;
+    $('ar-error').hidden = false;
+    toast(msg);
   }
 }
 
@@ -612,6 +716,7 @@ function renderAr() {
 
 function bindAr() {
   $('ar-start').addEventListener('click', startAr);
+  $('ar-retry').addEventListener('click', startAr);
   $('ar-place').addEventListener('click', placeArPoint);
   for (const id of ['ar-ceiling', 'ar-hud-ceiling']) $(id).addEventListener('click', () => { state.ar.nextIsCeiling = true; renderAr(); });
   $('ar-undo').addEventListener('click', () => {
@@ -861,6 +966,25 @@ async function init() {
   });
   window.addEventListener('appinstalled', syncAboutInstall);
   syncAboutInstall();
+
+  // Share button (header): Web Share -> copy link with toast -> select-the-link sheet.
+  const shareBtn = $('share-btn');
+  const shareSheet = $('share-sheet');
+  const shareUrl = $('share-url');
+  const closeShareSheet = () => { shareSheet.hidden = true; shareBtn.focus(); };
+  shareBtn.addEventListener('click', async () => {
+    const result = await shareApp({ nav: navigator });
+    if (result === 'copied') toast('Link copied');
+    if (result === 'manual') {
+      shareUrl.value = SHARE_URL;
+      shareSheet.hidden = false;
+      shareUrl.focus();
+      shareUrl.select();
+    }
+  });
+  shareSheet.querySelectorAll('[data-close-sheet]').forEach((el) => el.addEventListener('click', closeShareSheet));
+  shareSheet.addEventListener('click', (e) => { if (e.target === shareSheet) closeShareSheet(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !shareSheet.hidden) closeShareSheet(); });
 
   // Visible "Check for updates" button.
   const updateBtn = $('update-btn');

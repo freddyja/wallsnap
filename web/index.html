@@ -52,7 +52,8 @@
       <nav class="topnav" aria-label="Main">
         <button class="iconbtn" data-go="history" aria-label="History"><svg aria-hidden="true"><use href="#i-history"/></svg><span>History</span></button>
         <button class="iconbtn" data-go="about" aria-label="About"><svg aria-hidden="true"><use href="#i-info"/></svg><span>About</span></button>
-        <button class="iconbtn install" id="install-btn" hidden><svg aria-hidden="true"><use href="#i-install"/></svg><span>Install</span></button>
+        <button class="iconbtn" id="share-btn" type="button" aria-label="Share WallSnap"><svg aria-hidden="true"><use href="#i-share"/></svg><span>Share</span></button>
+        <button class="iconbtn install" id="install-btn" aria-label="Install app" hidden><svg aria-hidden="true"><use href="#i-install"/></svg><span>Install</span></button>
       </nav>
     </header>
 
@@ -122,6 +123,13 @@
             <div><svg aria-hidden="true"><use href="#i-camera"/></svg><p>Take or upload a photo of one whole wall, straight on.</p></div>
           </div>
           <div class="hint" id="photo-hint" hidden></div>
+          <div class="cam-live" id="photo-live" hidden>
+            <video id="photo-video" playsinline muted autoplay></video>
+            <div class="cam-live-bar">
+              <button class="btn primary" id="photo-snap" type="button"><svg aria-hidden="true"><use href="#i-camera"/></svg>Capture</button>
+              <button class="btn ghost" id="photo-live-cancel" type="button">Cancel</button>
+            </div>
+          </div>
         </div>
 
         <div>
@@ -130,6 +138,14 @@
             <div class="btn-row">
               <button class="btn primary" id="photo-camera-btn"><svg aria-hidden="true"><use href="#i-camera"/></svg>Take photo</button>
               <button class="btn" id="photo-upload-btn"><svg aria-hidden="true"><use href="#i-upload"/></svg>Upload</button>
+            </div>
+            <div class="cam-error" id="photo-cam-error" role="alert" hidden>
+              <p class="cam-error-msg" id="photo-cam-error-msg"></p>
+              <div class="btn-row">
+                <button class="btn primary" id="photo-cam-retry" type="button">Retry camera</button>
+                <label class="btn" for="photo-capture">Use camera app</label>
+                <label class="btn" for="photo-file">Upload photo</label>
+              </div>
             </div>
             <input type="file" id="photo-capture" accept="image/*" capture="environment" class="sr-only" tabindex="-1">
             <input type="file" id="photo-file" accept="image/*" class="sr-only" tabindex="-1">
@@ -184,7 +200,7 @@
         <div class="stage" id="measure-stage">
           <video id="measure-video" playsinline muted autoplay></video>
           <canvas id="measure-canvas" aria-label="Camera view. Tap to mark points."></canvas>
-          <div class="empty" id="measure-empty"><div><svg aria-hidden="true"><use href="#i-camera"/></svg><p id="measure-empty-text">Start the camera to measure live.</p></div></div>
+          <button type="button" class="empty empty-btn" id="measure-empty" aria-label="Start the camera"><span><svg aria-hidden="true"><use href="#i-camera"/></svg><span class="empty-p" id="measure-empty-text">Tap here to start the camera and measure live.</span></span></button>
           <div class="hint" id="measure-hint" hidden></div>
         </div>
         <div>
@@ -193,6 +209,14 @@
               <button class="btn primary" id="measure-start-cam"><svg aria-hidden="true"><use href="#i-camera"/></svg>Start camera</button>
               <button class="btn" id="measure-freeze">Freeze frame</button>
             </div>
+            <div class="cam-error" id="measure-cam-error" role="alert" hidden>
+              <p class="cam-error-msg" id="measure-cam-error-msg"></p>
+              <div class="btn-row">
+                <button class="btn primary" id="measure-cam-retry" type="button">Retry camera</button>
+                <label class="btn" for="measure-file">Upload photo instead</label>
+              </div>
+            </div>
+            <input type="file" id="measure-file" accept="image/*" class="sr-only" tabindex="-1">
             <div style="margin-top:16px">
               <label class="field" for="measure-ref">Reference object of known size</label>
               <select id="measure-ref"></select>
@@ -235,6 +259,14 @@
       <div class="layout-2">
         <div class="panel">
           <div class="btn-row"><button class="btn primary" id="ar-start"><svg aria-hidden="true"><use href="#i-ar"/></svg>Start AR session</button></div>
+          <div class="cam-error" id="ar-error" role="alert" hidden>
+            <p class="cam-error-msg" id="ar-error-msg"></p>
+            <div class="btn-row">
+              <button class="btn primary" id="ar-retry" type="button">Retry AR</button>
+              <button class="btn" data-go="measure" type="button">Use Measure Assist</button>
+              <button class="btn" data-go="photo" type="button">Use Photo Estimate</button>
+            </div>
+          </div>
           <p class="ar-only-note" id="ar-status" style="margin-top:12px">AR Tape uses your phone's motion tracking (WebXR). It works in Chrome on most Android phones.</p>
           <canvas id="ar-gl" class="sr-only"></canvas>
         </div>
@@ -361,8 +393,21 @@
     </div>
   </div>
 
+  <!-- Share sheet: only shown when neither sharing nor copying works -->
+  <div class="sheet-backdrop" id="share-sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="share-sheet-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-icon" aria-hidden="true"><svg><use href="#i-share"/></svg></div>
+      <h3 id="share-sheet-title">Share WallSnap</h3>
+      <p>Copy this link and send it to anyone.</p>
+      <label class="sub" for="share-url" style="display:block; margin:12px 0 6px">Link</label>
+      <input id="share-url" type="text" readonly value="https://computingmadeeasy.org/wallsnap/">
+      <button class="btn primary" data-close-sheet style="width:100%; margin-top:12px">Done</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=0.2.1"></script>
 </body>
 </html>
